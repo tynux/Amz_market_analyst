@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Amazon 市场分析工作台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Amazon Market Analyst</p>
+        <h1>同类产品调研工作台</h1>
+        <p class="topbar-subtitle">从单个 ASIN 出发，整理同类产品、销量、排名和卖家画像。</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="ghost-button" id="loadDemoButton" type="button">载入示例</button>
+        <button class="primary-button" id="reportButton" type="button">生成报告</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="control-band" aria-label="产品分析输入">
+        <form class="asin-form" id="asinForm">
+          <label>
+            <span>目标 ASIN</span>
+            <input id="asinInput" name="asin" value="B0C7D4KX9P" autocomplete="off" />
+          </label>
+          <label>
+            <span>站点</span>
+            <select id="marketplaceInput" name="marketplace">
+              <option value="US">Amazon US</option>
+              <option value="UK">Amazon UK</option>
+              <option value="DE">Amazon DE</option>
+              <option value="JP">Amazon JP</option>
+            </select>
+          </label>
+          <label class="wide-field">
+            <span>目标产品图片 URL</span>
+            <input id="imageInput" name="imageUrl" placeholder="可选，用于报告和图片对比" />
+          </label>
+          <button class="primary-button" type="submit">分析 ASIN</button>
+        </form>
+
+        <div class="import-panel">
+          <div>
+            <p class="panel-title">竞品数据源</p>
+            <p class="panel-copy">可导入 CSV，或使用内置样例数据验证流程。</p>
+          </div>
+          <label class="file-button">
+            导入 CSV
+            <input id="csvInput" type="file" accept=".csv,text/csv" />
+          </label>
+        </div>
+      </section>
+
+      <section class="summary-grid" aria-label="核心指标">
+        <article class="metric-card">
+          <span>竞品数量</span>
+          <strong id="metricCount">0</strong>
+          <small>符合相似度筛选</small>
+        </article>
+        <article class="metric-card">
+          <span>价格中位数</span>
+          <strong id="metricMedian">$0.00</strong>
+          <small id="metricRange">区间 $0.00 - $0.00</small>
+        </article>
+        <article class="metric-card">
+          <span>平均评分</span>
+          <strong id="metricRating">0.0</strong>
+          <small>评论口碑强度</small>
+        </article>
+        <article class="metric-card">
+          <span>平均评论数</span>
+          <strong id="metricReviews">0</strong>
+          <small>需求与竞争热度</small>
+        </article>
+        <article class="metric-card featured-metric">
+          <span>月销售数量</span>
+          <strong id="metricMonthlySales">0</strong>
+          <small>筛选竞品合计</small>
+        </article>
+        <article class="metric-card featured-metric">
+          <span>月销售金额</span>
+          <strong id="metricMonthlyRevenue">$0.00</strong>
+          <small>筛选竞品合计</small>
+        </article>
+      </section>
+
+      <section class="analysis-layout">
+        <aside class="target-panel" aria-label="目标产品">
+          <div class="section-heading">
+            <p class="eyebrow">Target</p>
+            <h2>目标产品画像</h2>
+          </div>
+          <div class="target-media">
+            <img id="targetImage" alt="目标产品图片" />
+          </div>
+          <dl class="target-facts" id="targetFacts"></dl>
+        </aside>
+
+        <section class="market-panel" aria-label="市场竞品">
+          <div class="section-heading inline-heading">
+            <div>
+              <p class="eyebrow">Market</p>
+              <h2>同类产品概览</h2>
+            </div>
+            <div class="filter-row">
+              <label>
+                <span>最低相似度</span>
+                <input id="scoreInput" type="range" min="30" max="95" value="55" />
+              </label>
+              <output id="scoreOutput" for="scoreInput">55%</output>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="视图切换">
+            <button class="tab active" data-view="cards" type="button">卡片</button>
+            <button class="tab" data-view="table" type="button">表格</button>
+            <button class="tab" data-view="report" type="button">报告</button>
+          </div>
+
+          <div id="cardsView" class="competitor-grid"></div>
+
+          <div id="tableView" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>ASIN</th>
+                  <th>标题</th>
+                  <th>BSR 排名</th>
+                  <th>类目</th>
+                  <th>价格</th>
+                  <th>月销量</th>
+                  <th>月销售额</th>
+                  <th>评分</th>
+                  <th>评论数</th>
+                  <th>品牌</th>
+                  <th>卖家</th>
+                  <th>店铺注册地址</th>
+                  <th>链接</th>
+                </tr>
+              </thead>
+              <tbody id="competitorTable"></tbody>
+            </table>
+          </div>
+
+          <div id="reportView" class="report-view hidden">
+            <div class="report-toolbar">
+              <button class="ghost-button" id="copyReportButton" type="button">复制报告</button>
+              <button class="ghost-button" id="downloadReportButton" type="button">下载 Markdown</button>
+            </div>
+            <pre id="reportOutput"></pre>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <template id="competitorTemplate">
+      <article class="product-card">
+        <a class="product-image-link" target="_blank" rel="noreferrer">
+          <img alt="" />
+        </a>
+        <div class="product-body">
+          <div class="product-meta">
+            <span class="asin-chip"></span>
+            <span class="score-chip"></span>
+          </div>
+          <h3></h3>
+          <div class="price-row">
+            <strong></strong>
+            <span></span>
+          </div>
+          <dl></dl>
+          <a class="text-link" target="_blank" rel="noreferrer">打开 Amazon 链接</a>
+        </div>
+      </article>
+    </template>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
